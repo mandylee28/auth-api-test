@@ -5,3 +5,5 @@ requests>=2.31
 pytest-html>=4.1
 coverage>=7.0
 ruff>=0.8
+playwright>=1.49
+pytest-playwright>=0.7

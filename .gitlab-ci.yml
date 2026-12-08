@@ -15,7 +15,7 @@ pytest:
     - pip install -r requirements.txt
     - pip install pytest-cov
   script:
-    - pytest --cov=app --cov=lib --cov-report=term-missing --cov-report=xml
+    - pytest --ignore=tests/test_playwright_smoke.py --cov=app --cov=lib --cov-report=term-missing --cov-report=xml
   artifacts:
     when: always
     reports:

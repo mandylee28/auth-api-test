@@ -1,0 +1,24 @@
+# GitLab CI for auth-api-test — Python + pytest on GitLab shared runners.
+# Put this file at the repo root as `.gitlab-ci.yml` (after mirroring the
+# GitHub repo to GitLab). No Mac or self-hosted runner needed for this project.
+
+stages:
+  - test
+
+pytest:
+  stage: test
+  image: python:3.12
+  cache:
+    paths:
+      - .cache/pip
+  before_script:
+    - pip install -r requirements.txt
+    - pip install pytest-cov
+  script:
+    - pytest --cov=app --cov=lib --cov-report=term-missing --cov-report=xml
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml

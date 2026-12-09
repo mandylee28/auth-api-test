@@ -7,7 +7,7 @@
 describe('auth-api-test smoke', () => {
   it('serves the API docs page', () => {
     cy.visit('/docs');
-    cy.title().should('contain', 'FastAPI');
+    cy.title().should('contain', 'Mock Auth Service');
     cy.get('#swagger-ui').should('exist');
   });
 

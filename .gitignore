@@ -9,3 +9,4 @@ __pycache__/
 htmlcov/
 report.html
 report.xml
+node_modules/

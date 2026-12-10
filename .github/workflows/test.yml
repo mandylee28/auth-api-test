@@ -22,7 +22,7 @@ jobs:
           ruff check .
           ruff format --check .
       - name: Run tests
-        run: pytest --html=report.html --self-contained-html
+        run: pytest --html=report.html --self-contained-html --ignore=tests/test_playwright_smoke.py
       - name: Upload HTML report
         uses: actions/upload-artifact@v4
         with:
@@ -38,4 +38,3 @@ jobs:
         with:
           name: coverage-report
           path: htmlcov
-

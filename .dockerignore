@@ -1,0 +1,12 @@
+# Keep the build context small: the image only copies app/ and locales/.
+.git
+.venv
+__pycache__
+.pytest_cache
+htmlcov
+node_modules
+cypress
+tests
+*.db
+report.html
+.DS_Store

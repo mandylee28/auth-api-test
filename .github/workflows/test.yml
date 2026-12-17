@@ -38,3 +38,38 @@ jobs:
         with:
           name: coverage-report
           path: htmlcov
+  # Build the Docker image, run the service in a container, and execute
+  # the full API test suite against it (AUTH_BASE_URL points conftest at
+  # the container instead of starting a local subprocess). The short
+  # token TTLs match conftest so the expiry/lockout tests behave the same.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t auth-api-test .
+
+      - name: Run container
+        run: |
+          docker run -d --name auth -p 8000:8000 \
+            -e ACCESS_TOKEN_TTL_SECONDS=2 \
+            -e REFRESH_TOKEN_TTL_SECONDS=5 \
+            -e LOCKOUT_SECONDS=2 \
+            auth-api-test
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8000/health && break
+            sleep 1
+          done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests against the container
+        env:
+          AUTH_BASE_URL: http://127.0.0.1:8000
+        run: pytest --ignore=tests/test_playwright_smoke.py

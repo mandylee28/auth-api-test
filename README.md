@@ -8,6 +8,8 @@ Built to practise test design for identity flows: login, token handling, error b
 
 Covers registration, login, logout, two-factor auth, account lockout, token refresh, cross-timezone time, and multilingual messages — 118 tests, 100% coverage of `app/` enforced in CI.
 
+The same service is also exercised with Playwright, Cypress, k6 load tests, and a Docker container (see below), with CI on both GitHub Actions and GitLab CI.
+
 ## Run locally
 
 ```bash
@@ -19,6 +21,34 @@ pytest
 The test session starts the mock service on a free port automatically.
 
 To test an already running server instead: `AUTH_BASE_URL=http://host:port pytest`
+
+## Run with Docker
+
+The mock service is packaged as a Docker image (runtime dependencies only, non-root user, health check included):
+
+```bash
+docker build -t auth-api-test .
+docker run --rm -p 8000:8000 auth-api-test
+```
+
+Then open http://127.0.0.1:8000/docs for the API documentation, or run the full API test suite against the container:
+
+```bash
+AUTH_BASE_URL=http://127.0.0.1:8000 pytest --ignore=tests/test_playwright_smoke.py
+```
+
+## Beyond pytest
+
+- **Playwright** (`tests/test_playwright_smoke.py`, 4 tests): checks the `/docs` page, the OpenAPI spec, `/health`, and `/login` through the browser/API request context.
+- **Cypress** (`cypress/e2e/smoke.cy.js`, 3 tests): smoke-checks `/docs`, `/health`, and the login → `/me` flow.
+- **k6** (`tests/k6/load-test.js`): load test with 5 virtual users (10s ramp up, 30s hold, 10s ramp down), each iteration running health → login → `/me` with its own token. Thresholds: failed requests under 1%, p95 response time under 500ms.
+
+## CI
+
+- **GitHub Actions** (`.github/workflows/test.yml`) runs on push and pull requests to `main`, plus manual dispatch:
+  - `test` job: ruff lint/format check, the 118 pytest tests, HTML report artifact, and a 100% coverage gate with an HTML coverage artifact.
+  - `docker` job: builds the image, runs the service in a container (with the same short token TTLs the tests use), and runs the full 118-test suite against the container.
+- **GitLab CI** (`.gitlab-ci.yml`) runs four jobs: `pytest`, `playwright`, `k6`, and `cypress`.
 
 ## Test reports
 
@@ -40,6 +70,7 @@ CI uploads the HTML report and the coverage report as artifacts (`test-report` a
 - `lib/client.py` API client; tests never call `requests` directly
 - `tests/conftest.py` session-scoped server fixture, per-test state reset for isolation
 - `tests/api/` test cases, using `parametrize` for data-driven checks
+- `Dockerfile` packages only the service (fastapi + uvicorn), so the image stays small; test tooling stays outside it
 
 ## Covered so far
 
@@ -55,6 +86,8 @@ Week 4: ruff lint and format check in CI, and 100% coverage enforced in CI. Mult
 
 Translations: managed in Crowdin (free plan) — the GitHub integration syncs `locales/en.json` as the source and returns translations as pull requests, which CI validates. `crowdin.yml` sets a custom commit message without `[ci skip]`, so Crowdin pull requests trigger CI.
 
+Later additions: GitLab CI with Playwright smoke tests, a k6 load test, and Cypress smoke tests; then a Dockerfile plus a GitHub Actions `docker` job that runs the full suite against the containerised service.
+
 ## Roadmap
 
 Week 2: account lockout, 2FA, token expiry and refresh, logout. (done)
@@ -64,3 +97,7 @@ Week 3: GitHub Actions CI, HTML report, failure summary tool. (done)
 Week 4: lint and coverage gates, multilingual messages, cross-timezone time, SQLite storage, user registration. (done)
 
 Week 5: more `/time` timezones (Tokyo, London, New York), Crowdin translation management. (done)
+
+Week 6: GitLab CI, Playwright, k6 load testing, Cypress. (done)
+
+Week 7: Docker image and containerised test run in CI. (done)

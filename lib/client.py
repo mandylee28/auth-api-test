@@ -65,6 +65,10 @@ class AuthClient:
         """For malformed-request tests that the typed helpers cannot express."""
         return self.session.post(self._url(path), timeout=self.timeout, **kwargs)
 
+    def get_raw(self, path: str, **kwargs) -> requests.Response:
+        """GET counterpart of post_raw, for custom-header tests."""
+        return self.session.get(self._url(path), timeout=self.timeout, **kwargs)
+
     def me(self, token: str | None = None, lang: str | None = None) -> requests.Response:
         headers = {"Authorization": f"Bearer {token}"} if token else {}
         headers.update(_lang_headers(lang))

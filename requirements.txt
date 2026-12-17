@@ -7,3 +7,4 @@ coverage>=7.0
 ruff>=0.8
 playwright>=1.49
 pytest-playwright>=0.7
+schemathesis>=4.0

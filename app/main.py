@@ -4,7 +4,7 @@ import time
 import json
 import re
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel
 from pathlib import Path
 from datetime import datetime
@@ -112,7 +112,14 @@ def reset():
     return {"status": "reset"}
 
 
-@app.post("/register", status_code=201)
+@app.post(
+    "/register",
+    status_code=201,
+    responses={
+        400: {"description": "Undecodable body, missing fields, invalid email, or weak password"},
+        409: {"description": "Email already registered"},
+    },
+)
 def register(body: RegisterRequest, accept_language: str | None = Header(default=None)):
     if not body.email.strip() or not body.password:
         raise HTTPException(
@@ -127,7 +134,14 @@ def register(body: RegisterRequest, accept_language: str | None = Header(default
     return {"email": body.email, "status": "registered"}
 
 
-@app.post("/login")
+@app.post(
+    "/login",
+    responses={
+        400: {"description": "Undecodable body, or email and password are required"},
+        401: {"description": "Invalid credentials"},
+        423: {"description": "Account locked after too many failed logins"},
+    },
+)
 def login(body: LoginRequest, accept_language: str | None = Header(default=None)):
     if not body.email.strip() or not body.password:
         raise HTTPException(
@@ -160,7 +174,13 @@ def login(body: LoginRequest, accept_language: str | None = Header(default=None)
     return _issue_tokens(body.email)
 
 
-@app.post("/verify-2fa")
+@app.post(
+    "/verify-2fa",
+    responses={
+        400: {"description": "Undecodable body"},
+        401: {"description": "Invalid temp token or 2FA code"},
+    },
+)
 def verify_2fa(body: Verify2FARequest, accept_language: str | None = Header(default=None)):
     email = PENDING_2FA.get(body.temp_token)
     if email is None:
@@ -171,7 +191,13 @@ def verify_2fa(body: Verify2FARequest, accept_language: str | None = Header(defa
     return _issue_tokens(email)
 
 
-@app.post("/refresh")
+@app.post(
+    "/refresh",
+    responses={
+        400: {"description": "Undecodable body"},
+        401: {"description": "Invalid or expired refresh token"},
+    },
+)
 def refresh(body: RefreshRequest, accept_language: str | None = Header(default=None)):
     record = REFRESH_TOKENS.get(body.refresh_token)
     if record is None:
@@ -184,7 +210,10 @@ def refresh(body: RefreshRequest, accept_language: str | None = Header(default=N
     return _issue_tokens(email)
 
 
-@app.post("/logout")
+@app.post(
+    "/logout",
+    responses={401: {"description": "Missing, invalid, or expired token"}},
+)
 def logout(
     authorization: str | None = Header(default=None),
     accept_language: str | None = Header(default=None),
@@ -203,7 +232,10 @@ def logout(
     return {"status": "logged out"}
 
 
-@app.get("/me")
+@app.get(
+    "/me",
+    responses={401: {"description": "Missing, invalid, or expired token"}},
+)
 def me(
     authorization: str | None = Header(default=None),
     accept_language: str | None = Header(default=None),
@@ -230,10 +262,14 @@ TIMEZONE_COUNTRIES = {
 }
 
 
-@app.get("/time")
+@app.get(
+    "/time",
+    responses={400: {"description": "Unknown timezone"}},
+)
 def get_time(
     tz: str,
-    at: int | None = None,
+    # Bounded to 1970-2100 so fromtimestamp can never overflow into a 500.
+    at: int | None = Query(default=None, ge=0, le=4102444800),
     accept_language: str | None = Header(default=None),
 ):
     if tz not in TIMEZONE_COUNTRIES:

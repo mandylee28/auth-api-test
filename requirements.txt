@@ -9,3 +9,4 @@ playwright>=1.49
 pytest-playwright>=0.7
 schemathesis>=4.0
 selenium>=4.20
+pytest-bdd>=7.0
